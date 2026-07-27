@@ -5,13 +5,12 @@ import { playPopSound } from '../utils/soundEffects';
 import { Bot, Star, Globe, Lock, Gamepad2, Trophy, BookOpen, Calculator, Users } from 'lucide-react';
 
 interface NavbarProps {
-  activeTab: 'alphabets' | 'math' | 'homework' | 'miniGames' | 'rewards' | 'parents';
-  onTabChange: (tab: 'alphabets' | 'math' | 'homework' | 'miniGames' | 'rewards' | 'parents') => void;
+  activeTab: 'alphabets' | 'math' | 'miniGames' | 'rewards' | 'parents';
+  onTabChange: (tab: 'alphabets' | 'math' | 'miniGames' | 'rewards' | 'parents') => void;
   lang: Language;
   onLanguageChange: (lang: Language) => void;
   progress: UserProgress;
   activeStudent?: StudentProfile;
-  pendingHomeworkCount?: number;
   onOpenStudentSelector?: () => void;
   onOpenAIBuddy: () => void;
   onOpenParentGate: () => void;
@@ -24,14 +23,13 @@ export const Navbar: React.FC<NavbarProps> = ({
   onLanguageChange,
   progress,
   activeStudent,
-  pendingHomeworkCount = 0,
   onOpenStudentSelector,
   onOpenAIBuddy,
   onOpenParentGate
 }) => {
   const t = translations[lang] || translations.en;
 
-  const handleTabClick = (tab: 'alphabets' | 'math' | 'homework' | 'miniGames' | 'rewards' | 'parents') => {
+  const handleTabClick = (tab: 'alphabets' | 'math' | 'miniGames' | 'rewards' | 'parents') => {
     playPopSound();
     if (tab === 'parents') {
       onOpenParentGate();
@@ -96,20 +94,6 @@ export const Navbar: React.FC<NavbarProps> = ({
             }`}
           >
             <Calculator className="w-4 h-4" /> {t.mathTab}
-          </button>
-
-          <button
-            onClick={() => handleTabClick('homework')}
-            className={`px-3.5 py-2 rounded-xl font-black text-xs sm:text-sm whitespace-nowrap transition-all flex items-center gap-1.5 relative ${
-              activeTab === 'homework' ? 'bg-white text-orange-600 shadow-md' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <BookOpen className="w-4 h-4 text-amber-500" /> Homework
-            {pendingHomeworkCount > 0 && (
-              <span className="px-1.5 py-0.2 bg-rose-500 text-white text-[10px] font-black rounded-full animate-pulse ml-0.5">
-                {pendingHomeworkCount}
-              </span>
-            )}
           </button>
 
           <button

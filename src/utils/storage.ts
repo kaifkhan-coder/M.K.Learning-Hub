@@ -1,10 +1,9 @@
-import { UserProgress, ParentSettings, StudentProfile, HomeworkTask, PermissionRequest } from '../types';
+import { UserProgress, ParentSettings, StudentProfile, PermissionRequest } from '../types';
 
 const PROGRESS_KEY = 'kaifs_lab_user_progress_v1';
 const SETTINGS_KEY = 'kaifs_lab_parent_settings_v1';
 const STUDENTS_KEY = 'kaifs_lab_students_v1';
 const ACTIVE_STUDENT_ID_KEY = 'kaifs_lab_active_student_id_v1';
-const HOMEWORK_KEY = 'kaifs_lab_homework_v1';
 const PERMISSION_REQUESTS_KEY = 'kaifs_lab_permission_requests_v1';
 const GLOBAL_LOCK_KEY = 'kaifs_lab_global_lock_v1';
 
@@ -157,59 +156,6 @@ export const defaultStudentsList: StudentProfile[] = [
   }
 ];
 
-export const defaultHomeworkList: HomeworkTask[] = [
-  {
-    id: 'hw_1',
-    targetStudentId: 'all',
-    targetGrade: 'Class 1',
-    subject: 'Maths & Numbers',
-    title: 'NCERT CBSE Class 1: Addition 1-20 & Counting Garden',
-    description: 'Solve 5 single-digit and 2-digit visual addition problems and count items in Kaif Lab.',
-    curriculumBoard: 'CBSE',
-    assignedDate: '2026-07-24',
-    dueDate: '2026-07-26',
-    completedStudentIds: ['std_1', 'std_3'],
-    questions: [
-      { id: 'q1', question: 'What is 8 + 7?', options: ['13', '14', '15', '16'], correctAnswer: '15' },
-      { id: 'q2', question: 'Count the stars: ⭐⭐⭐⭐⭐ ⭐⭐⭐', options: ['7', '8', '9', '10'], correctAnswer: '8' },
-      { id: 'q3', question: 'What is 12 + 5?', options: ['16', '17', '18', '19'], correctAnswer: '17' }
-    ]
-  },
-  {
-    id: 'hw_2',
-    targetStudentId: 'all',
-    targetGrade: 'All',
-    subject: 'Hindi Swar & Vyanjan',
-    title: 'NCERT Hindi Varnamala: Swar Identification (अ, आ, इ, ई)',
-    description: 'Learn Hindi vowels and match words: अ से अनार, आ से आम, इ से इमली, ई से ईख.',
-    curriculumBoard: 'CBSE',
-    assignedDate: '2026-07-24',
-    dueDate: '2026-07-25',
-    completedStudentIds: ['std_2'],
-    questions: [
-      { id: 'q1', question: "'अ' से क्या होता है?", options: ['आम', 'अनार', 'इमली', 'ईख'], correctAnswer: 'अनार' },
-      { id: 'q2', question: "'आ' से क्या होता है?", options: ['अनार', 'इमली', 'आम', 'उल्लू'], correctAnswer: 'आम' },
-      { id: 'q3', question: "'ई' से क्या होता है?", options: ['ईख', 'इमली', 'ऊन', 'ऋषि'], correctAnswer: 'ईख' }
-    ]
-  },
-  {
-    id: 'hw_3',
-    targetStudentId: 'std_4',
-    targetGrade: 'Class 1-A',
-    subject: 'English Phonics',
-    title: 'Class 1 English: Tracing Alphabet & Phonics Matching',
-    description: 'Trace uppercase & lowercase letters A-E and match words with their starting sound.',
-    curriculumBoard: 'ICSE',
-    assignedDate: '2026-07-23',
-    dueDate: '2026-07-24', // Overdue!
-    completedStudentIds: [],
-    questions: [
-      { id: 'q1', question: 'Which letter starts the word "APPLE"?', options: ['B', 'A', 'C', 'D'], correctAnswer: 'A' },
-      { id: 'q2', question: 'Which letter starts the word "BALL"?', options: ['A', 'B', 'P', 'D'], correctAnswer: 'B' }
-    ]
-  }
-];
-
 export const loadStudentsList = (): StudentProfile[] => {
   try {
     const saved = localStorage.getItem(STUDENTS_KEY);
@@ -249,28 +195,6 @@ export const saveActiveStudentId = (id: string): void => {
     localStorage.setItem(ACTIVE_STUDENT_ID_KEY, id);
   } catch (e) {
     console.warn('Failed to save active student ID:', e);
-  }
-};
-
-export const loadHomeworkTasks = (): HomeworkTask[] => {
-  try {
-    const saved = localStorage.getItem(HOMEWORK_KEY);
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed)) return parsed;
-    }
-  } catch (e) {
-    console.warn('Failed to load homework tasks:', e);
-  }
-  saveHomeworkTasks(defaultHomeworkList);
-  return defaultHomeworkList;
-};
-
-export const saveHomeworkTasks = (tasks: HomeworkTask[]): void => {
-  try {
-    localStorage.setItem(HOMEWORK_KEY, JSON.stringify(tasks));
-  } catch (e) {
-    console.warn('Failed to save homework tasks:', e);
   }
 };
 

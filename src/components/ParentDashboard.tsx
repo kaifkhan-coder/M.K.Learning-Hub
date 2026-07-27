@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { StudentProfile, ParentSettings, UserProgress, Language, HomeworkTask, PermissionRequest } from '../types';
+import { StudentProfile, ParentSettings, UserProgress, Language, PermissionRequest } from '../types';
 import { translations } from '../data/translations';
 import { StudentReportCardModal } from './StudentReportCardModal';
 import { WhatsAppWarningModal } from './WhatsAppWarningModal';
@@ -50,7 +50,6 @@ interface ParentDashboardProps {
   activeStudentId: string;
   progress: UserProgress;
   settings: ParentSettings;
-  homeworkTasks: HomeworkTask[];
   permissionRequests: PermissionRequest[];
   globalLockState: boolean;
   onSelectActiveStudent: (studentId: string) => void;
@@ -61,8 +60,6 @@ interface ParentDashboardProps {
   onUpdateProgress: (updated: Partial<UserProgress>) => void;
   onUpdateSettings: (updated: Partial<ParentSettings>) => void;
   onResetProgress: () => void;
-  onAddHomeworkTask: (task: Omit<HomeworkTask, 'id' | 'completedStudentIds'>) => void;
-  onDeleteHomeworkTask: (taskId: string) => void;
   onApprovePermissionRequest: (requestId: string, studentName: string) => void;
   onRejectPermissionRequest: (requestId: string) => void;
   onToggleGlobalLock: (locked: boolean) => void;
@@ -84,7 +81,6 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
   activeStudentId,
   progress,
   settings,
-  homeworkTasks,
   permissionRequests,
   globalLockState,
   onSelectActiveStudent,
@@ -95,15 +91,13 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
   onUpdateProgress,
   onUpdateSettings,
   onResetProgress,
-  onAddHomeworkTask,
-  onDeleteHomeworkTask,
   onApprovePermissionRequest,
   onRejectPermissionRequest,
   onToggleGlobalLock,
   onUpdateStudentApproval
 }) => {
   const [activeTab, setActiveTab] = useState<
-    'adminPanel' | 'homeworkManager' | 'permissionsLock' | 'whatsappHub' | 'securitySettings' | 'activeStudentSettings'
+    'adminPanel' | 'permissionsLock' | 'whatsappHub' | 'securitySettings' | 'activeStudentSettings'
   >('adminPanel');
 
   const [isAdminLocked, setIsAdminLocked] = useState(false);
@@ -129,7 +123,6 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
   const [selectedStudentForReport, setSelectedStudentForReport] = useState<StudentProfile | null>(null);
   const [selectedStudentForWhatsApp, setSelectedStudentForWhatsApp] = useState<StudentProfile | null>(null);
   const [showAddStudentForm, setShowAddStudentForm] = useState(false);
-  const [showAddHomeworkForm, setShowAddHomeworkForm] = useState(false);
 
   // New Student Form
   const [newStudentName, setNewStudentName] = useState('');
@@ -138,21 +131,9 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
   const [newStudentAvatar, setNewStudentAvatar] = useState('👦');
   const [newStudentPhone, setNewStudentPhone] = useState('+91 ');
 
-  // New Homework Form
-  const [hwTitle, setHwTitle] = useState('');
-  const [hwDesc, setHwDesc] = useState('');
-  const [hwSubject, setHwSubject] = useState<'Hindi Swar & Vyanjan' | 'Maths & Numbers' | 'English Phonics' | 'General Science & EVS'>('Maths & Numbers');
-  const [hwGrade, setHwGrade] = useState('Class 1');
-  const [hwBoard, setHwBoard] = useState<'CBSE' | 'ICSE' | 'State Board' | 'Indian National Curriculum'>('CBSE');
-  const [hwDueDate, setHwDueDate] = useState(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 2);
-    return d.toISOString().split('T')[0];
-  });
-
   // Broadcast WhatsApp State
   const [broadcastTarget, setBroadcastTarget] = useState<'all' | string>('all');
-  const [broadcastMsg, setBroadcastMsg] = useState('Important Update from Kaif Sir: Please ensure daily practice and homework completion in Kaif Fun Learning Lab.');
+  const [broadcastMsg, setBroadcastMsg] = useState('Important Update from Kaif Sir: Please ensure daily practice and learning session completion in Kaif Fun Learning Lab.');
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -238,31 +219,6 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
     setShowAddStudentForm(false);
     showNotification(`Registered new student profile: ${newStudentName.trim()}!`);
     addAuditLog(`Registered new student profile: ${newStudentName.trim()}`, 'student');
-  };
-
-  const handleCreateHomeworkSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!hwTitle.trim()) return;
-
-    onAddHomeworkTask({
-      targetStudentId: 'all',
-      targetGrade: hwGrade,
-      subject: hwSubject,
-      title: hwTitle.trim(),
-      description: hwDesc.trim() || 'Complete assignment in Kaif Lab app.',
-      curriculumBoard: hwBoard,
-      assignedDate: new Date().toISOString().split('T')[0],
-      dueDate: hwDueDate,
-      questions: [
-        { id: 'q1', question: `Practice exercise for ${hwTitle}`, options: ['Completed', 'Need Help'], correctAnswer: 'Completed' }
-      ]
-    });
-
-    setHwTitle('');
-    setHwDesc('');
-    setShowAddHomeworkForm(false);
-    showNotification(`Assigned new ${hwBoard} homework: ${hwTitle}!`);
-    addAuditLog(`Created ${hwBoard} homework assignment: ${hwTitle}`, 'homework');
   };
 
   const handleGrantStars = (studentId: string, studentName: string) => {
@@ -411,23 +367,6 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
             </button>
 
             <button
-              onClick={() => setActiveTab('homeworkManager')}
-              className={`w-full px-3.5 py-3 rounded-2xl text-xs font-black transition flex items-center justify-between ${
-                activeTab === 'homeworkManager'
-                  ? 'bg-amber-500 text-slate-950 shadow-md'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-800/60'
-              }`}
-            >
-              <div className="flex items-center gap-2.5">
-                <BookOpen className="w-4 h-4" />
-                <span>Homework Manager</span>
-              </div>
-              <span className="px-2 py-0.5 bg-slate-800 text-amber-400 text-[10px] font-black rounded-lg">
-                {homeworkTasks.length}
-              </span>
-            </button>
-
-            <button
               onClick={() => setActiveTab('permissionsLock')}
               className={`w-full px-3.5 py-3 rounded-2xl text-xs font-black transition flex items-center justify-between ${
                 activeTab === 'permissionsLock'
@@ -565,11 +504,13 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
 
               <div className="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm flex items-center gap-4">
                 <div className="p-3 bg-emerald-100 text-emerald-700 rounded-2xl">
-                  <BookOpen className="w-6 h-6" />
+                  <ShieldCheck className="w-6 h-6" />
                 </div>
                 <div>
-                  <div className="text-[11px] font-extrabold text-slate-400 uppercase">Pending Homeworks</div>
-                  <div className="text-2xl font-black text-slate-800">{homeworkTasks.length} Active</div>
+                  <div className="text-[11px] font-extrabold text-slate-400 uppercase">Approved Students</div>
+                  <div className="text-2xl font-black text-slate-800">
+                    {students.filter((s) => s.approvalStatus === 'approved').length} Active
+                  </div>
                 </div>
               </div>
             </div>
@@ -723,14 +664,6 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
               ) : (
                 filteredStudents.map((student) => {
                   const isActive = student.id === activeStudentId;
-                  const pendingHwCount = homeworkTasks.filter((hw) => {
-                    const isTargeted =
-                      hw.targetStudentId === 'all' ||
-                      hw.targetStudentId === student.id ||
-                      hw.targetGrade === 'All' ||
-                      hw.targetGrade === student.grade;
-                    return isTargeted && !hw.completedStudentIds.includes(student.id);
-                  }).length;
 
                   return (
                     <div
@@ -786,29 +719,6 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
                         </div>
                       </div>
 
-                      {/* Pending Homework Indicator */}
-                      <div className="bg-slate-50 p-3 rounded-2xl border border-slate-100 flex items-center justify-between">
-                        <div className="text-xs font-bold text-slate-600">
-                          Homework Status:
-                          {pendingHwCount > 0 ? (
-                            <span className="text-rose-600 font-black ml-1">
-                              {pendingHwCount} Incomplete Tasks ⚠️
-                            </span>
-                          ) : (
-                            <span className="text-emerald-600 font-black ml-1">All Complete! ⭐</span>
-                          )}
-                        </div>
-
-                        {pendingHwCount > 0 && (
-                          <button
-                            onClick={() => setSelectedStudentForWhatsApp(student)}
-                            className="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-black rounded-lg border border-rose-200"
-                          >
-                            Send Warning 📱
-                          </button>
-                        )}
-                      </div>
-
                       {/* Action Buttons */}
                       <div className="flex items-center gap-2 pt-1 border-t border-slate-100">
                         {!isActive ? (
@@ -838,203 +748,6 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
                   );
                 })
               )}
-            </div>
-          </div>
-        )}
-
-        {/* MODULE 2: INDIAN CURRICULUM HOMEWORK MANAGER */}
-        {activeTab === 'homeworkManager' && (
-          <div className="space-y-6">
-            <div className="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
-              <div>
-                <h3 className="text-lg font-black text-slate-800 flex items-center gap-2">
-                  <BookOpen className="w-5 h-5 text-amber-500" /> Indian Curriculum Homework Assignments
-                </h3>
-                <p className="text-xs text-slate-400 font-bold mt-0.5">
-                  Assign CBSE, ICSE & State Board homework tasks to students and monitor submission.
-                </p>
-              </div>
-
-              <button
-                onClick={() => setShowAddHomeworkForm(true)}
-                className="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs rounded-xl shadow transition flex items-center gap-1.5"
-              >
-                <Plus className="w-4 h-4" /> Assign New Homework
-              </button>
-            </div>
-
-            {/* Add Homework Form */}
-            {showAddHomeworkForm && (
-              <div className="bg-amber-50/70 border-2 border-amber-200 p-6 rounded-3xl shadow-md space-y-4">
-                <div className="flex items-center justify-between border-b border-amber-200 pb-2">
-                  <h3 className="text-base font-black text-amber-900 flex items-center gap-2">
-                    <PlusCircle className="w-5 h-5 text-amber-600" /> Create Homework Task
-                  </h3>
-                  <button
-                    onClick={() => setShowAddHomeworkForm(false)}
-                    className="text-xs font-bold text-slate-400 hover:text-slate-600"
-                  >
-                    Cancel
-                  </button>
-                </div>
-
-                <form onSubmit={handleCreateHomeworkSubmit} className="space-y-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                    <div className="sm:col-span-2">
-                      <label className="block text-xs font-black text-slate-700 uppercase mb-1">
-                        Homework Title:
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={hwTitle}
-                        onChange={(e) => setHwTitle(e.target.value)}
-                        placeholder="e.g. CBSE Class 1: Addition & Counting Garden"
-                        className="w-full px-3 py-2 bg-white rounded-xl border border-slate-200 text-xs font-bold focus:border-amber-500 focus:outline-none"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-black text-slate-700 uppercase mb-1">
-                        Curriculum Board:
-                      </label>
-                      <select
-                        value={hwBoard}
-                        onChange={(e) => setHwBoard(e.target.value as any)}
-                        className="w-full px-3 py-2 bg-white rounded-xl border border-slate-200 text-xs font-bold focus:border-amber-500 focus:outline-none"
-                      >
-                        <option value="CBSE">CBSE (NCERT)</option>
-                        <option value="ICSE">ICSE</option>
-                        <option value="State Board">State Board</option>
-                        <option value="Indian National Curriculum">National Curriculum</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-black text-slate-700 uppercase mb-1">
-                        Subject:
-                      </label>
-                      <select
-                        value={hwSubject}
-                        onChange={(e) => setHwSubject(e.target.value as any)}
-                        className="w-full px-3 py-2 bg-white rounded-xl border border-slate-200 text-xs font-bold focus:border-amber-500 focus:outline-none"
-                      >
-                        <option value="Maths & Numbers">Maths & Numbers</option>
-                        <option value="Hindi Swar & Vyanjan">Hindi Swar & Vyanjan</option>
-                        <option value="English Phonics">English Phonics</option>
-                        <option value="General Science & EVS">General Science & EVS</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-black text-slate-700 uppercase mb-1">
-                        Target Grade / Class:
-                      </label>
-                      <select
-                        value={hwGrade}
-                        onChange={(e) => setHwGrade(e.target.value)}
-                        className="w-full px-3 py-2 bg-white rounded-xl border border-slate-200 text-xs font-bold focus:border-amber-500 focus:outline-none"
-                      >
-                        <option value="All">All Grades</option>
-                        <option value="Nursery">Nursery</option>
-                        <option value="LKG">LKG</option>
-                        <option value="UKG">UKG</option>
-                        <option value="Class 1">Class 1</option>
-                        <option value="Class 2">Class 2</option>
-                        <option value="Class 3">Class 3</option>
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-black text-slate-700 uppercase mb-1">Due Date:</label>
-                      <input
-                        type="date"
-                        value={hwDueDate}
-                        onChange={(e) => setHwDueDate(e.target.value)}
-                        className="w-full px-3 py-2 bg-white rounded-xl border border-slate-200 text-xs font-bold focus:border-amber-500 focus:outline-none"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-black text-slate-700 uppercase mb-1">
-                      Description & Instructions:
-                    </label>
-                    <textarea
-                      rows={2}
-                      value={hwDesc}
-                      onChange={(e) => setHwDesc(e.target.value)}
-                      placeholder="Provide specific guidelines or workbook page numbers..."
-                      className="w-full px-3 py-2 bg-white rounded-xl border border-slate-200 text-xs font-bold focus:border-amber-500 focus:outline-none"
-                    />
-                  </div>
-
-                  <div className="flex justify-end gap-2">
-                    <button
-                      type="submit"
-                      className="px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-xs rounded-xl shadow transition"
-                    >
-                      Publish Homework Task
-                    </button>
-                  </div>
-                </form>
-              </div>
-            )}
-
-            {/* Homework List */}
-            <div className="space-y-4">
-              {homeworkTasks.map((hw) => {
-                const completedCount = hw.completedStudentIds.length;
-                const pendingCount = students.length - completedCount;
-
-                return (
-                  <div
-                    key={hw.id}
-                    className="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm space-y-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
-                  >
-                    <div className="space-y-2 max-w-xl">
-                      <div className="flex items-center gap-2">
-                        <span className="px-2.5 py-0.5 bg-amber-100 text-amber-800 text-[10px] font-black rounded-lg">
-                          {hw.subject}
-                        </span>
-                        <span className="px-2 py-0.5 bg-slate-100 text-slate-600 text-[10px] font-bold rounded-md">
-                          {hw.curriculumBoard} • Grade: {hw.targetGrade}
-                        </span>
-                      </div>
-
-                      <h4 className="text-base font-extrabold text-slate-800">{hw.title}</h4>
-                      <p className="text-xs text-slate-500 font-medium">{hw.description}</p>
-
-                      <div className="text-xs text-slate-400 font-bold flex items-center gap-3">
-                        <span>Assigned: {hw.assignedDate}</span>
-                        <span>Due: {hw.dueDate}</span>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-4 bg-slate-50 p-3 rounded-2xl border border-slate-100 shrink-0">
-                      <div className="text-center px-2">
-                        <div className="text-lg font-black text-emerald-600">{completedCount}</div>
-                        <div className="text-[10px] font-extrabold text-slate-400 uppercase">Completed</div>
-                      </div>
-
-                      <div className="h-8 w-px bg-slate-200" />
-
-                      <div className="text-center px-2">
-                        <div className="text-lg font-black text-rose-600">{pendingCount}</div>
-                        <div className="text-[10px] font-extrabold text-slate-400 uppercase">Pending</div>
-                      </div>
-
-                      <button
-                        onClick={() => onDeleteHomeworkTask(hw.id)}
-                        className="p-2 hover:bg-rose-50 text-slate-300 hover:text-rose-600 rounded-xl transition"
-                        title="Delete Homework"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
             </div>
           </div>
         )}
@@ -1433,7 +1146,6 @@ export const ParentDashboard: React.FC<ParentDashboardProps> = ({
       <WhatsAppWarningModal
         isOpen={!!selectedStudentForWhatsApp}
         student={selectedStudentForWhatsApp}
-        homeworkTasks={homeworkTasks}
         onClose={() => setSelectedStudentForWhatsApp(null)}
       />
     </div>

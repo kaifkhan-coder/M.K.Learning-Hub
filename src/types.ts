@@ -87,25 +87,6 @@ export interface ParentSettings {
   dailyGoalMinutes: number;
 }
 
-export interface HomeworkTask {
-  id: string;
-  targetStudentId: string; // 'all' or specific student profile ID
-  targetGrade: string; // 'All' | 'Nursery' | 'LKG' | 'UKG' | 'Class 1' | 'Class 2' | 'Class 3'
-  subject: 'Hindi Swar & Vyanjan' | 'Maths & Numbers' | 'English Phonics' | 'General Science & EVS';
-  title: string;
-  description: string;
-  curriculumBoard: 'CBSE' | 'ICSE' | 'State Board' | 'Indian National Curriculum';
-  assignedDate: string;
-  dueDate: string;
-  completedStudentIds: string[]; // List of student IDs who submitted this homework
-  questions?: {
-    id: string;
-    question: string;
-    options: string[];
-    correctAnswer: string;
-  }[];
-}
-
 export interface PermissionRequest {
   id: string;
   studentName: string;

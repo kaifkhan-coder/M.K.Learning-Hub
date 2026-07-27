@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { Navbar } from './components/Navbar';
 import { AlphabetModule } from './components/AlphabetModule';
 import { MathModule } from './components/MathModule';
-import { StudentHomeworkModule } from './components/StudentHomeworkModule';
 import { MiniGamesModule } from './components/MiniGamesModule';
 import { RewardsModule } from './components/RewardsModule';
 import { ParentDashboard } from './components/ParentDashboard';
@@ -11,7 +10,7 @@ import { AIBuddyModal } from './components/AIBuddyModal';
 import { StudentSelectorModal } from './components/StudentSelectorModal';
 import { AccessLockedModal } from './components/AccessLockedModal';
 
-import { UserProgress, ParentSettings, StudentProfile, HomeworkTask, PermissionRequest } from './types';
+import { UserProgress, ParentSettings, StudentProfile, PermissionRequest } from './types';
 import {
   loadStudentsList,
   saveStudentsList,
@@ -19,8 +18,6 @@ import {
   saveActiveStudentId,
   loadParentSettings,
   saveParentSettings,
-  loadHomeworkTasks,
-  saveHomeworkTasks,
   loadPermissionRequests,
   savePermissionRequests,
   loadGlobalLockState,
@@ -33,11 +30,10 @@ export default function App() {
   const [students, setStudents] = useState<StudentProfile[]>(loadStudentsList);
   const [activeStudentId, setActiveStudentId] = useState<string>(loadActiveStudentId);
   const [parentSettings, setParentSettings] = useState<ParentSettings>(loadParentSettings);
-  const [homeworkTasks, setHomeworkTasks] = useState<HomeworkTask[]>(loadHomeworkTasks);
   const [permissionRequests, setPermissionRequests] = useState<PermissionRequest[]>(loadPermissionRequests);
   const [globalLockState, setGlobalLockState] = useState<boolean>(loadGlobalLockState);
 
-  const [activeTab, setActiveTab] = useState<'alphabets' | 'math' | 'homework' | 'miniGames' | 'rewards' | 'parents'>('alphabets');
+  const [activeTab, setActiveTab] = useState<'alphabets' | 'math' | 'miniGames' | 'rewards' | 'parents'>('alphabets');
   const [isAIBuddyOpen, setIsAIBuddyOpen] = useState<boolean>(false);
   const [isParentGateOpen, setIsParentGateOpen] = useState<boolean>(false);
   const [isStudentSelectorOpen, setIsStudentSelectorOpen] = useState<boolean>(false);
@@ -63,16 +59,6 @@ export default function App() {
     !bypassedLock &&
     activeTab !== 'parents' &&
     (globalLockState || activeStudent.approvalStatus === 'blocked' || activeStudent.approvalStatus === 'pending');
-
-  // Count pending homeworks for active student
-  const pendingHomeworkCount = homeworkTasks.filter((hw) => {
-    const isTargeted =
-      hw.targetStudentId === 'all' ||
-      hw.targetStudentId === activeStudent.id ||
-      hw.targetGrade === 'All' ||
-      hw.targetGrade === activeStudent.grade;
-    return isTargeted && !hw.completedStudentIds.includes(activeStudent.id);
-  }).length;
 
   // Update progress for current active student
   const handleUpdateProgress = (updated: Partial<UserProgress>) => {
@@ -176,47 +162,6 @@ export default function App() {
     });
   };
 
-  // Homework actions
-  const handleCompleteHomework = (homeworkId: string, studentId: string) => {
-    setHomeworkTasks((prev) => {
-      const updated = prev.map((hw) => {
-        if (hw.id === homeworkId && !hw.completedStudentIds.includes(studentId)) {
-          return {
-            ...hw,
-            completedStudentIds: [...hw.completedStudentIds, studentId]
-          };
-        }
-        return hw;
-      });
-      saveHomeworkTasks(updated);
-      return updated;
-    });
-
-    // Award bonus 15 stars to the student
-    handleGrantBonusStars(studentId, 15);
-  };
-
-  const handleAddHomeworkTask = (taskData: Omit<HomeworkTask, 'id' | 'completedStudentIds'>) => {
-    const newTask: HomeworkTask = {
-      ...taskData,
-      id: `hw_${Date.now()}`,
-      completedStudentIds: []
-    };
-    setHomeworkTasks((prev) => {
-      const updated = [newTask, ...prev];
-      saveHomeworkTasks(updated);
-      return updated;
-    });
-  };
-
-  const handleDeleteHomeworkTask = (taskId: string) => {
-    setHomeworkTasks((prev) => {
-      const updated = prev.filter((hw) => hw.id !== taskId);
-      saveHomeworkTasks(updated);
-      return updated;
-    });
-  };
-
   // Permission & Global Lock actions
   const handleRequestPermission = (reqData: Omit<PermissionRequest, 'id' | 'status'>) => {
     const newReq: PermissionRequest = {
@@ -309,7 +254,6 @@ export default function App() {
         onLanguageChange={(lang) => handleUpdateSettings({ language: lang })}
         progress={userProgress}
         activeStudent={activeStudent}
-        pendingHomeworkCount={pendingHomeworkCount}
         onOpenStudentSelector={() => setIsStudentSelectorOpen(true)}
         onOpenAIBuddy={() => setIsAIBuddyOpen(true)}
         onOpenParentGate={() => setIsParentGateOpen(true)}
@@ -330,15 +274,6 @@ export default function App() {
             lang={parentSettings.language}
             progress={userProgress}
             onUpdateProgress={handleUpdateProgress}
-          />
-        )}
-
-        {activeTab === 'homework' && (
-          <StudentHomeworkModule
-            lang={parentSettings.language}
-            activeStudent={activeStudent}
-            homeworkTasks={homeworkTasks}
-            onCompleteHomework={handleCompleteHomework}
           />
         )}
 
@@ -365,7 +300,6 @@ export default function App() {
             activeStudentId={activeStudent.id}
             progress={userProgress}
             settings={parentSettings}
-            homeworkTasks={homeworkTasks}
             permissionRequests={permissionRequests}
             globalLockState={globalLockState}
             onSelectActiveStudent={handleSelectActiveStudent}
@@ -376,8 +310,6 @@ export default function App() {
             onUpdateProgress={handleUpdateProgress}
             onUpdateSettings={handleUpdateSettings}
             onResetProgress={handleResetProgress}
-            onAddHomeworkTask={handleAddHomeworkTask}
-            onDeleteHomeworkTask={handleDeleteHomeworkTask}
             onApprovePermissionRequest={handleApprovePermissionRequest}
             onRejectPermissionRequest={handleRejectPermissionRequest}
             onToggleGlobalLock={handleToggleGlobalLock}
@@ -388,7 +320,7 @@ export default function App() {
 
       {/* Footer */}
       <footer className="bg-white border-t border-slate-100 py-6 text-center text-xs text-slate-400 font-bold">
-        <p>✨ Kaif's Fun Learning Lab • Interactive Math, Alphabets & Indian Curriculum Homework for Kids</p>
+        <p>✨ Kaif's Fun Learning Lab • Interactive Math, Alphabets & Phonics Games for Kids</p>
       </footer>
 
       {/* Access Permission Locked Modal */}

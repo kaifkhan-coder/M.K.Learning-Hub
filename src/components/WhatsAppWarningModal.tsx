@@ -1,34 +1,19 @@
 import React, { useState } from 'react';
-import { StudentProfile, HomeworkTask } from '../types';
+import { StudentProfile } from '../types';
 import { X, Send, Copy, CheckCircle2, AlertTriangle, Phone, MessageSquare, ShieldAlert } from 'lucide-react';
 
 interface WhatsAppWarningModalProps {
   isOpen: boolean;
   student: StudentProfile | null;
-  homeworkTasks: HomeworkTask[];
   onClose: () => void;
 }
 
 export const WhatsAppWarningModal: React.FC<WhatsAppWarningModalProps> = ({
   isOpen,
   student,
-  homeworkTasks,
   onClose
 }) => {
   if (!isOpen || !student) return null;
-
-  // Find overdue or pending homeworks for this student
-  const studentPendingHomeworks = homeworkTasks.filter((hw) => {
-    const isTargeted =
-      hw.targetStudentId === 'all' ||
-      hw.targetStudentId === student.id ||
-      hw.targetGrade === 'All' ||
-      hw.targetGrade === student.grade;
-    const isCompleted = hw.completedStudentIds.includes(student.id);
-    return isTargeted && !isCompleted;
-  });
-
-  const selectedHw = studentPendingHomeworks[0] || homeworkTasks[0];
 
   const [phoneInput, setPhoneInput] = useState(student.parentPhone || '+91 ');
   const [templateType, setTemplateType] = useState<'overdue' | 'reminder' | 'urgent'>('overdue');
@@ -36,21 +21,18 @@ export const WhatsAppWarningModal: React.FC<WhatsAppWarningModalProps> = ({
 
   // Generate official professional Indian school notice message text
   const generateMessageText = () => {
-    const hwTitle = selectedHw ? selectedHw.title : 'Assigned Daily Indian Curriculum Homework';
-    const dueDate = selectedHw ? selectedHw.dueDate : 'Immediate';
-
     if (templateType === 'overdue') {
       return `📢 *OFFICIAL NOTICE - KAIF'S FUN LEARNING LAB* 📢
 
 Dear Parent of *${student.name}* (${student.grade}),
 
-This is an urgent academic notice from Kaif Sir regarding *${student.name}*'s learning progress.
+This is an academic notice from Kaif Sir regarding *${student.name}*'s learning progress.
 
-⚠️ *Issue:* Homework not completed on time.
-📌 *Pending Task:* ${hwTitle}
-📅 *Due Date:* ${dueDate}
+⚠️ *Issue:* Incomplete daily learning sessions.
+📌 *Target Area:* Alphabets, Phonics & Math Practice
+📅 *Requirement:* Daily 15-minute practice session
 
-Regular daily practice of the Indian CBSE/ICSE curriculum is mandatory for your child's cognitive development. Please ensure ${student.name} completes their pending homework on the app today.
+Regular practice of the curriculum is mandatory for your child's cognitive development. Please ensure ${student.name} completes their daily learning activity on the app today.
 
 For any queries, please reach out to Kaif Sir.
 
@@ -58,16 +40,15 @@ Regards,
 *Kaif Sir*
 Founder & Educator, Kaif's Fun Learning Lab`;
     } else if (templateType === 'urgent') {
-      return `🚨 *FINAL WARNING NOTICE FROM KAIF SIR* 🚨
+      return `🚨 *ACADEMIC NOTICE FROM KAIF SIR* 🚨
 
 Respected Parent of *${student.name}*,
 
-We are writing to express serious concern regarding *${student.name}*'s incomplete homework tasks in Kaif's Learning Lab.
+We are writing to encourage regular practice for *${student.name}* in Kaif's Learning Lab.
 
-📌 *Unfinished Homework:* ${hwTitle}
-🎯 *Class Standard:* ${student.grade}
+📌 *Class Standard:* ${student.grade}
 
-Failure to complete assignments consistently affects concept mastery in Alphabets & Maths. Please make sure ${student.name} logs in and finishes the assigned task immediately.
+Consistent daily engagement ensures strong concept mastery in Alphabets & Maths. Please make sure ${student.name} logs in and practices today.
 
 Thank you for your cooperation.
 
@@ -75,16 +56,15 @@ Sincerely,
 *Kaif Sir*
 Kaif's Fun Learning Lab`;
     } else {
-      return `🌼 *FRIENDLY HOMEWORK REMINDER - KAIF SIR* 🌼
+      return `🌼 *FRIENDLY LEARNING REMINDER - KAIF SIR* 🌼
 
 Dear Parent of *${student.name}*,
 
-Greetings! This is a gentle reminder from Kaif Sir that *${student.name}* has a pending homework assignment in Kaif's Fun Learning Lab:
+Greetings! This is a gentle reminder from Kaif Sir for *${student.name}* to practice today in Kaif's Fun Learning Lab!
 
-📚 *Topic:* ${hwTitle}
-📅 *Target Date:* ${dueDate}
+📚 *Modules:* Alphabets, Math & Learning Mini-Games
 
-Kindly encourage ${student.name} to spend 10-15 minutes completing this fun activity today.
+Kindly encourage ${student.name} to spend 10-15 minutes completing fun learning activities today.
 
 Best wishes,
 *Kaif Sir*`;
@@ -142,7 +122,7 @@ Best wishes,
             <div>
               <h4 className="font-extrabold text-sm text-slate-800">{student.name}</h4>
               <p className="text-xs text-slate-500 font-medium">
-                Pending Tasks: <span className="font-bold text-rose-600">{studentPendingHomeworks.length} Incomplete</span>
+                Standard: <span className="font-bold text-slate-700">{student.grade}</span>
               </p>
             </div>
           </div>
